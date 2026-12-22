@@ -1,2 +1,5 @@
-temp_answer
+temp_answer/
 *.o
+__pycache__/
+*.py[cod]
+.venv/

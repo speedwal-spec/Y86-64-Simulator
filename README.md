@@ -1,43 +1,40 @@
-# Y86-64 Simulator (Python 框架)
+# Y86-64 顺序处理器模拟器
 
-## 简介
+使用 Python 3 标准库实现 CS:APP 第四章的 Y86-64 顺序处理器。模拟器从标准输入读取 `.yo` 机器码，输出 JSON 数组，记录每个时钟周期结束时的 PC、寄存器、条件码、非零内存字和处理器状态。
 
-在本实验中，你将实现一个 Y86-64 指令集 CPU 模拟器。此仓库中，我们在 `cpu.py` 中已经为你搭建好了文件解析器（Parser）和主循环骨架。你的任务是补全各个执行阶段的核心数据通路逻辑。
+## 运行测试
 
-```bash
-.
-├─ test/           # 测试指令文件 (.yo 机器码文件)
-├─ answer/         # 指令执行的标准结果快照 (.json)
-├─ test.py         # 自动化评测脚本：运行模拟器 + 严格比对结果
-└─ cpu.py          # 你需要完善的模拟器源代码
-```
+在仓库根目录执行以下命令。课程评测脚本会逐一运行 `test/` 下的程序，并与 `answer/` 中的标准结果比对。
 
-## 测试方法
-
-请确保在 Python 3 环境下运行。使用以下命令进行自动化测试与评分：
-
-```bash
+```sh
 python test.py --bin "python cpu.py"
 ```
 
-如果你只想测试单个文件以观察输出格式，可以使用标准输入重定向：
-```bash
-python cpu.py < test/abs-asum-cmov.yo
+## 运行单个程序
+
+在 PowerShell 中运行数组求和示例。
+
+```powershell
+Get-Content test/asum.yo | python cpu.py
 ```
 
----
+在 Bash 或 Windows CMD 中可直接重定向输入。
 
-## 实验任务
+```sh
+python cpu.py < test/asum.yo
+```
 
-为了通过所有测试用例，你需要在 `cpu.py` 相应的 `TODO` 处实现以下 Y86-64 核心指令集的逻辑：
+## 代码结构
 
-- **数据传送指令**：`irmovq`, `rrmovq`, `mrmovq`, `rmmovq`
-- **条件传送指令**：`cmovXX` (包括 `cmovle`, `cmovl`, `cmove`, `cmovne`, `cmovge`, `cmovg`)
-- **算术与逻辑运算指令 (`OPq`)**：`addq`, `subq`, `andq`, `xorq`（需正确更新 `ZF`, `SF`, `OF` 条件码）
-- **分支与跳转指令**：`jmp` (无条件跳转) 以及 `jXX` (条件跳转，如 `je`, `jne`, `jle` 等)
-- **函数调用与栈操作**：`pushq`, `popq`, `call`, `ret`
-- **系统控制**：`halt`, `nop`
+`cpu.py` 中的 `Y86Simulator.run()` 按顺序调用六个阶段。
 
-完成后请把仓库链接提交至 E-Learning 平台。
+| 阶段 | 方法 | 主要操作 |
+| --- | --- | --- |
+| 取指 | `fetch` | 读取指令和操作数编码，计算顺序地址 |
+| 译码 | `decode` | 读取源寄存器 |
+| 执行 | `execute` | 计算运算结果或有效地址，更新条件码，判断条件 |
+| 访存 | `memory_stage` | 读取或写入内存 |
+| 写回 | `write_back` | 将运算结果和访存结果写入寄存器 |
+| 更新 PC | `update_pc` | 根据指令和分支条件选择下一条指令地址 |
 
-你需要另行准备用于汇报的演示文稿，并单独提交到 E-Learning 平台的另一个作业上。
+取指时遇到停机、非法指令或地址越界，模拟器记录状态后停止。访存时发生地址越界，当前指令仍执行写回，随后停止，PC 保持不变。
